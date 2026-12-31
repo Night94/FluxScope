@@ -1,0 +1,23 @@
+# Local captures, disk images and review archives
+*.scp
+*.img
+*.ima
+*.dsk
+*.raw
+*.adf
+*.hfe
+*.ipf
+*.imd
+*.td0
+*.vfd
+*.flp
+*.zip
+
+# Local development files
+node_modules/
+.cache/
+coverage/
+*.log
+*.tmp
+.env
+.env.*
