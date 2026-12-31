@@ -1,5 +1,7 @@
 # FluxScope
 
+**[Try the live demo](https://night94.github.io/FluxScope/)** — Explore a sample disk or open your own SCP file in your browser. No installation required.
+
 Browser-local microscope for standard 16-bit SuperCard Pro floppy flux captures.
 Run start.bat with Node.js 22+ installed, or serve dist over HTTP for worker support.
 The launcher binds to 127.0.0.1:8361 and serves local application files. Captures stay in browser memory.
