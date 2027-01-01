@@ -41,3 +41,8 @@ input[type=number]{display:block;width:100%;background:#0d171e;border:1px solid 
 .issueLegend span:nth-child(6):before{background:#142532;border:1px solid #39526a}
 #legend[hidden],#issueKey[hidden]{display:none}
 
+
+.capture-picker{display:flex;align-items:center;gap:8px;margin:0;font-size:13px}
+#demoSelect{width:auto;max-width:200px;margin:0;color:var(--text);font-size:13px}
+@media(max-width:950px){.header-right .private{display:none}}
+@media(max-width:630px){.capture-picker{font-size:0;gap:0}#demoSelect{max-width:34vw;font-size:12px;padding-left:7px}}

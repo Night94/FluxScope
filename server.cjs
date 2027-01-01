@@ -13,6 +13,18 @@ const server = http.createServer((req, res) => {
     return;
   }
   const file = req.url === "/" ? "index.html" : req.url.slice(1);
+  if (file === "samples/first/flux.scp") {
+    const sample = path.join(project, "dist", file);
+    if (!fs.existsSync(sample)) return res.writeHead(404).end();
+    res.setHeader("Content-Type", "application/octet-stream");
+    res.setHeader("Content-Length", fs.statSync(sample).size);
+    if (req.method === "HEAD") return res.end();
+    const stream = fs.createReadStream(sample);
+    res.on("close", () => stream.destroy());
+    stream.on("error", () => res.destroy());
+    stream.pipe(res);
+    return;
+  }
   if (
     !/^[\w-]+\.(html|js|css)$/.test(file) ||
     !fs.existsSync(path.join(project, "dist", file))

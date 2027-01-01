@@ -153,6 +153,7 @@ async function loadView(reset=false){
  $('revSelect').value=String(r);if(reset)fit();updateInspector(true);busy(false);renderSoon();analyze(newMap);
 }
 function setDisk(d){
+ worker?.terminate();worker=null;details(null);
  disk=d;head=[...d.tracks.values()].some(t=>t.head===0)?0:1;rev=0;cyl=0;selected=0;decoded=new Map();
  put('filename',d.name);$('filename').title=d.name;put('fileStatus',d.demo?'Synthetic demonstration':d.checksumState==='Verified'?'Checksum verified':'SCP · '+d.checksumState);
  put('trackCount',fmt(d.tracks.size));put('revCount',d.revs);put('resolution',d.resolution+' ns');put('indexAligned',d.flags&1?'Yes':'No');put('fileSize',d.demo?'Demo':(d.size/1048576).toFixed(2)+' MiB');
@@ -161,11 +162,69 @@ function setDisk(d){
  document.querySelectorAll('#sides button').forEach(b=>{b.disabled=![...d.tracks.values()].some(t=>t.head===+b.dataset.head)});
  loadView(true);
 }
-async function openFile(f){if(!f)return;const my=++token;busy(true,'Reading '+f.name+'…');try{const bytes=await f.arrayBuffer();if(my!==token)return;const d=parseSCP(bytes,f.name);setDisk(d)}catch(err){if(my!==token)return;busy(false);put('parseNote','Could not open file: '+err.message);alert('Could not open SCP: '+err.message)}}
-$('openBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=e=>{openFile(e.target.files[0]);e.target.value=''};$('demoBtn').onclick=()=>setDisk(demoDisk());
+const demoSelect = $('demoSelect');
+let activeSource = 'synthetic';
+let pendingCapture;
+
+async function openCapture(source, file) {
+ pendingCapture?.abort();
+ const request = pendingCapture = new AbortController();
+ const name = file?.name ?? source.split('/').pop();
+ try {
+  let capture;
+  if (source === 'synthetic') {
+   capture = demoDisk();
+  } else {
+   busy(true, file ? 'Reading ' + name + '…' : 'Downloading ' + name + '…');
+   const bytes = file ? await file.arrayBuffer() : await downloadSample(source, request.signal);
+   if (request.signal.aborted) return;
+   capture = parseSCP(bytes, name);
+   if (!file && capture.checksumState !== 'Verified') throw Error('Sample checksum failed');
+  }
+  activeSource = source;
+  demoSelect.value = source;
+  setDisk(capture);
+  if (!file && !capture.demo) {
+   put('parseNote', 'Five revolutions · Physical cylinders 0, 2, 4… correspond to logical cylinders 0, 1, 2…');
+  }
+ } catch (err) {
+  if (request.signal.aborted) return;
+  demoSelect.value = activeSource;
+  busy(false);
+  put('parseNote', 'Could not open ' + name + ': ' + err.message);
+ } finally {
+  if (pendingCapture === request) pendingCapture = null;
+ }
+}
+
+async function downloadSample(path, signal) {
+ const response = await fetch(path, {signal});
+ if (!response.ok) throw Error('Download failed (HTTP ' + response.status + ')');
+ const length = Number(response.headers.get('content-length'));
+ if (!length || !response.body || response.headers.has('content-encoding')) return response.arrayBuffer();
+ const bytes = new Uint8Array(length);
+ const reader = response.body.getReader();
+ let received = 0;
+ while (true) {
+  const {done,value} = await reader.read();
+  if (done) break;
+  bytes.set(value,received);
+  received += value.length;
+  put('busyText','Downloading sample · '+Math.floor(100*received/length)+'%');
+ }
+ if (received !== length) throw Error('Incomplete download');
+ return bytes.buffer;
+}
+
+function openFile(file) {
+ if (file) openCapture('local', file);
+}
+demoSelect.onchange = () => openCapture(demoSelect.value);
+
+$('openBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=e=>{openFile(e.target.files[0]);e.target.value=''};
 document.querySelectorAll('#sides button').forEach(b=>b.onclick=()=>{if(head!==+b.dataset.head){head=+b.dataset.head;loadView()}});
 $('revSelect').onchange=e=>{rev=+e.target.value;loadView()};
 $('helpBtn').onclick=()=>$('about').showModal();$('closeAbout').onclick=()=>$('about').close();
 let dropDepth=0;window.addEventListener('dragenter',e=>{if(e.dataTransfer?.types.includes('Files')){e.preventDefault();dropDepth++;$('dropOverlay').hidden=false}});window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('dragleave',e=>{if(--dropDepth<=0){dropDepth=0;$('dropOverlay').hidden=true}});window.addEventListener('drop',e=>{e.preventDefault();dropDepth=0;$('dropOverlay').hidden=true;openFile(e.dataTransfer.files[0])});
 new ResizeObserver(()=>{renderSoon();if(disk){renderWave();renderHist()}}).observe($('stage'));new ResizeObserver(()=>{if(disk){renderWave();renderHist()}}).observe(wave);
-bindInspection();setDisk(demoDisk());
+bindInspection();demoSelect.value='synthetic';setDisk(demoDisk());

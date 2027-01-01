@@ -21,3 +21,6 @@ coverage/
 *.tmp
 .env
 .env.*
+
+# Public demo capture, explicitly selected for distribution
+!dist/samples/first/flux.scp

@@ -2,6 +2,8 @@
 
 **[Try the live demo](https://night94.github.io/FluxScope/)** — Explore a sample disk or open your own SCP file in your browser. No installation required.
 
+The **Demo** menu starts on a synthetic disk. Select **flux.scp · 66 MiB** to download a real capture with five revolutions. Try cylinder 2 on side 0 and select sector 1. Its header records logical cylinder 1 because the drive stepped twice per cylinder. Switch back to **Synthetic disk** to explore controlled read errors. **Open SCP** reads your own file locally.
+
 Browser-local microscope for standard 16-bit SuperCard Pro floppy flux captures.
 Run start.bat with Node.js 22+ installed, or serve dist over HTTP for worker support.
 The launcher binds to 127.0.0.1:8361 and serves local application files. Captures stay in browser memory.
